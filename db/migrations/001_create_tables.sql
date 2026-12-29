@@ -28,3 +28,6 @@ CREATE TABLE bookings (
 CREATE UNIQUE INDEX IF NOT EXISTS holds_one_active_or_confirmed_per_slot
   ON holds (slot_id)
   WHERE status IN ('active', 'confirmed');
+
+  CREATE UNIQUE INDEX IF NOT EXISTS bookings_one_per_slot
+  ON bookings (slot_id);

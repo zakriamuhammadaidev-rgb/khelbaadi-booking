@@ -11,6 +11,7 @@ const MIN_NOTICE_MS = 60 * 60 * 1000;
 const MAX_DAYS_AHEAD = 14;
 const MAX_ACTIVE_HOLDS = 2;
 
+// Booking references look like KB-7QX2MD (no 0/O or 1/I, which people misread).
 const REF_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function newBookingRef() {
   let ref = 'KB-';
@@ -49,10 +50,6 @@ export async function createHold(db, body, now) {
 
   db.exec('BEGIN IMMEDIATE');
   try {
-    // Release expired holds inside the transaction so the partial unique index
-    // on (active, confirmed) does not block a new hold after expiry.
-    db.prepare(`UPDATE holds SET status = 'released' WHERE status = 'active' AND expires_at <= ?`).run(now);
-
     const active = db
       .prepare(`SELECT COUNT(*) AS n FROM holds WHERE phone = ? AND status = 'active' AND expires_at > ?`)
       .get(phone, now).n;
@@ -117,6 +114,10 @@ export function confirmHold(db, holdId, now) {
     return { bookingRef: ref, slotId: hold.slot_id, amountPaise: hold.amount_paise };
   } catch (err) {
     db.exec('ROLLBACK');
+    if (err instanceof ApiError) throw err;
+    if (isUniqueConstraintError(err)) {
+      throw new ApiError(409, 'SLOT_TAKEN', 'Someone else is holding or has booked this slot.');
+    }
     throw err;
   }
 }
