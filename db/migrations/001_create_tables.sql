@@ -1,3 +1,4 @@
+-- db/migrations/001_create_tables.sql
 -- Khelbaadi slot booking: first version of the schema.
 -- Times are stored as milliseconds since 1970 (UTC instants). Money is stored in paise.
 
@@ -24,10 +25,3 @@ CREATE TABLE bookings (
   amount_paise  INTEGER NOT NULL CHECK (amount_paise > 0),
   created_at    INTEGER NOT NULL
 );
-
-CREATE UNIQUE INDEX IF NOT EXISTS holds_one_active_or_confirmed_per_slot
-  ON holds (slot_id)
-  WHERE status IN ('active', 'confirmed');
-
-  CREATE UNIQUE INDEX IF NOT EXISTS bookings_one_per_slot
-  ON bookings (slot_id);
